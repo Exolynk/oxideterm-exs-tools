@@ -1,0 +1,74 @@
+{
+  "id": "com.exolynk.exs-tools",
+  "name": "ExS Tools",
+  "version": "0.1.0",
+  "description": "Check, run and test ExS (Exolynk Xtension Script) files from the OxideTerm IDE with the exs command-line tool, on the remote server or locally.",
+  "author": "Exolynk",
+  "license": "MIT",
+  "repository": "https://github.com/Exolynk/oxideterm-exs-tools",
+  "tags": ["exs", "exolynk", "ide", "testing"],
+  "engines": {
+    "oxideterm": ">=2.4.2"
+  },
+  "runtime": {
+    "kind": "process",
+    "entry": "bin/exs-tools"
+  },
+  "permissions": {
+    "capabilities": [
+      "ui.write",
+      "ide.read",
+      "ide.write",
+      "terminal.write",
+      "filesystem.read"
+    ]
+  },
+  "contributes": {
+    "tabs": [
+      { "id": "exs-tools", "title": "ExS Tools", "icon": "flask-conical" }
+    ],
+    "activityBarItems": [
+      {
+        "id": "exs-tools",
+        "title": "ExS Tools",
+        "icon": "flask-conical",
+        "command": "exs.open",
+        "position": "top"
+      }
+    ],
+    "settings": [
+      {
+        "id": "runLocation",
+        "type": "select",
+        "default": "server",
+        "title": "Run ExS on",
+        "description": "Server: runs exs in the terminal of the IDE connection (exs must be installed on the server). Local: downloads the active file and runs the exs installed on this computer; imports of other files are not available.",
+        "options": [
+          { "label": "Remote server (terminal of the IDE connection)", "value": "server" },
+          { "label": "This computer (local exs)", "value": "local" }
+        ]
+      },
+      {
+        "id": "serverCommand",
+        "type": "string",
+        "default": "exs",
+        "title": "exs command on the server",
+        "description": "Command or absolute path of exs on the remote server, e.g. ~/.cargo/bin/exs."
+      },
+      {
+        "id": "localCommand",
+        "type": "string",
+        "default": "exs",
+        "title": "exs command on this computer",
+        "description": "Command or absolute path of the local exs. Without a path, PATH and ~/.cargo/bin are searched."
+      },
+      {
+        "id": "saveBeforeRun",
+        "type": "boolean",
+        "default": true,
+        "title": "Save the file before running",
+        "description": "Saves unsaved changes of the active file before check, run or test."
+      }
+    ]
+  }
+}

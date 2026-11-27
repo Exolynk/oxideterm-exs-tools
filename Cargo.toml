@@ -1,0 +1,20 @@
+[package]
+name = "exs-tools"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "OxideTerm process plugin: check, run and test ExS (Exolynk Xtension Script) files from the IDE."
+
+[[bin]]
+name = "exs-tools"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

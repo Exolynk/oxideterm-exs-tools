@@ -1,0 +1,68 @@
+name: Release
+
+# Inactive template: GitHub only runs workflows in .github/workflows/.
+# To enable it, move this file to .github/workflows/release.yml.
+# Builds ExS Tools for every OxideTerm platform and publishes the ZIPs as an
+# immutable GitHub release when a version tag (v*) is pushed.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux builds are static (musl) so they run on any glibc, e.g. Raspberry Pi OS.
+          - { target: x86_64-unknown-linux-gnu, rust: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, rust: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { target: aarch64-apple-darwin, rust: aarch64-apple-darwin, os: macos-14 }
+          - { target: x86_64-apple-darwin, rust: x86_64-apple-darwin, os: macos-14 }
+          - { target: x86_64-pc-windows-msvc, rust: x86_64-pc-windows-msvc, os: windows-2022 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.rust }}
+      - run: cargo test --release
+        if: matrix.rust != 'x86_64-apple-darwin'
+      - run: cargo build --release --locked --target ${{ matrix.rust }}
+      - name: Package
+        shell: bash
+        run: |
+          binary=target/${{ matrix.rust }}/release/exs-tools
+          [[ "${{ matrix.target }}" == *windows* ]] && binary="$binary.exe"
+          scripts/package.sh ${{ matrix.target }} "$binary" | tee package-${{ matrix.target }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}
+          path: |
+            dist/*.zip
+            package-*.txt
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "ExS Tools ${GITHUB_REF_NAME} for OxideTerm."
+            echo
+            echo "| Target | Package | Size | SHA-256 |"
+            echo "| --- | --- | --- | --- |"
+            cat artifacts/package-*.txt | sed 's/^/| /; s/$/ |/'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" $(find artifacts -name '*.zip') \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md
